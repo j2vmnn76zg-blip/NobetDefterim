@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "nobet-defteri-ios-hazirlik.zip"
+      - "scripts/**"
       - "capacitor.config.json"
       - "package.json"
       - ".github/workflows/ios.yml"
@@ -24,11 +25,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Extract app interface from the prepared source archive
-        run: |
-          mkdir -p www
-          unzip -p nobet-defteri-ios-hazirlik.zip www/index.html > www/index.html
-          test -s www/index.html
+      - name: Prepare app interface and notification permission handling
+        run: python3 scripts/prepare_source.py
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
