@@ -1,0 +1,71 @@
+name: iOS Simulator Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "nobet-defteri-ios-hazirlik.zip"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/ios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract app interface from the prepared source archive
+        run: |
+          mkdir -p www
+          unzip -p nobet-defteri-ios-hazirlik.zip www/index.html > www/index.html
+          test -s www/index.html
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Create iOS project
+        run: npx cap add ios
+
+      - name: Sync web app and native plugins
+        run: npx cap sync ios
+
+      - name: Add iOS location permission explanation
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string Hava durumu ve namaz vakitlerini konumunuza göre göstermek için konum izni kullanılır." "$PLIST" || \
+          /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription Hava durumu ve namaz vakitlerini konumunuza göre göstermek için konum izni kullanılır." "$PLIST"
+
+      - name: Build iOS Simulator app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/DerivedData/Build/Products/Debug-iphonesimulator/App.app \
+            nobet-defteri-ios-simulator.zip
+
+      - name: Upload simulator build
+        uses: actions/upload-artifact@v4
+        with:
+          name: nobet-defteri-ios-simulator
+          path: nobet-defteri-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 7
