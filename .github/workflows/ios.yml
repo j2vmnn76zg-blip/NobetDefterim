@@ -10,6 +10,10 @@ on:
       - "package.json"
       - ".github/workflows/ios.yml"
 
+concurrency:
+  group: ios-simulator-build
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
