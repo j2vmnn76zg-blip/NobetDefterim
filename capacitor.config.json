@@ -1,0 +1,13 @@
+{
+  "appId": "com.nobetdefterim.app",
+  "appName": "Nöbet Defteri",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "automatic"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "presentationOptions": ["banner", "sound"]
+    }
+  }
+}
